@@ -24,16 +24,23 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          set -o pipefail
           cd MyraAI_Project
-          gradle assembleDebug --stacktrace 2>&1 | tee ../build.log
-      - name: Save full log
+          gradle assembleDebug --stacktrace > ../build.log 2>&1 || echo "BUILD_FAILED=1" >> $GITHUB_ENV
+      - name: Errors to summary
         if: always()
-        run: cp build.log MyraAI_Project/build.log 2>/dev/null || true
+        shell: bash
+        run: |
+          {
+            echo "## गलतियाँ (यही मुझे भेजो)"
+            echo '```'
+            grep -E "^e: |What went wrong|Unresolved|error:|Execution failed" -A3 build.log | head -80
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-log
-          path: |
-            build.log
-            MyraAI_Project/app/build/outputs/apk/debug/*.apk
+          path: build.log
+      - name: Fail if build failed
+        if: env.BUILD_FAILED == '1'
+        run: exit 1
