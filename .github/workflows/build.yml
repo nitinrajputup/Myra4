@@ -22,9 +22,18 @@ jobs:
           echo "Using: $f"
           unzip -o "$f"
       - name: Build
-        run: gradle assembleDebug --stacktrace
-        working-directory: MyraAI_Project
+        shell: bash
+        run: |
+          set -o pipefail
+          cd MyraAI_Project
+          gradle assembleDebug --stacktrace 2>&1 | tee ../build.log
+      - name: Save full log
+        if: always()
+        run: cp build.log MyraAI_Project/build.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: MyraAI-debug-apk
-          path: MyraAI_Project/app/build/outputs/apk/debug/*.apk
+          name: build-log
+          path: |
+            build.log
+            MyraAI_Project/app/build/outputs/apk/debug/*.apk
